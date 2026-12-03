@@ -182,9 +182,9 @@ struct DashGameView: View {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
     }
     
-    func jump() {
+        func jump() {
         if isGrounded {
-            velocityY = 13.5
+            velocityY = 11.2
             isGrounded = false
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         }
@@ -193,11 +193,11 @@ struct DashGameView: View {
     func updatePhysics(width: CGFloat) {
         tick += 1
         
-        // физика прыжка и гравитации
+        // Плавная гравитация под 120 Гц экран
         playerY += velocityY
         if !isGrounded {
-            velocityY -= 0.85
-            rotation += 6.5
+            velocityY -= 0.48
+            rotation += 4.2
         }
         
         if playerY <= 0 {
@@ -208,51 +208,52 @@ struct DashGameView: View {
         }
         
         // скорость движения
-        let speed: CGFloat = 6.5 + min(5.0, CGFloat(score) * 0.08)
+        let speed: CGFloat = 3.8 + min(3.5, CGFloat(score) * 0.05)
         
-        // генерация шипов и блоков
-        let spawnInterval = max(42, 75 - score / 2)
+        // генерация шипов и блоков с нормальной дистанцией
+        let spawnInterval = max(65, 115 - score / 2)
         if tick % spawnInterval == 0 {
             let isBlock = Bool.random() && score > 2
-            let count = isBlock ? Int.random(in: 1...3) : (score > 10 ? Int.random(in: 1...3) : Int.random(in: 1...2))
+            let count = isBlock ? Int.random(in: 1...3) : (score > 12 ? Int.random(in: 1...3) : Int.random(in: 1...2))
             obstacles.append(Spike(x: width + 60, count: count, isBlock: isBlock))
         }
         
         let playerX = width * 0.22
+        var onAnyBlock = false
         
         for i in obstacles.indices {
             let oldX = obstacles[i].x
             obstacles[i].x -= speed
             
-            // начисление очка за пройденное препятствие
             if oldX >= playerX && obstacles[i].x < playerX {
                 score += 1
                 if score > best { best = score }
                 bgHue = (bgHue + 0.03).truncatingRemainder(dividingBy: 1.0)
             }
             
-            // проверка столкновений
-            let obsHalfW = (obstacles[i].isBlock ? cubeSize : 26) * CGFloat(obstacles[i].count) * 0.42
+            let obsHalfW = (obstacles[i].isBlock ? cubeSize : 24) * CGFloat(obstacles[i].count) * 0.42
             if abs(obstacles[i].x - playerX) < (cubeSize * 0.4 + obsHalfW) {
                 if obstacles[i].isBlock {
-                    // прыгнули сверху на блок - едем
                     if playerY >= cubeSize - 8 && velocityY <= 0 {
                         playerY = cubeSize
                         velocityY = 0
                         isGrounded = true
+                        onAnyBlock = true
                         rotation = (rotation / 90).rounded() * 90
                     } else if playerY < cubeSize - 8 {
                         crash()
                         return
                     }
-                } else {
-                    // задели шип
-                    if playerY < 26 {
-                        crash()
-                        return
-                    }
+                } else if playerY < 24 {
+                    crash()
+                    return
                 }
             }
+        }
+        
+        // если съехали с блока — начинаем падать вниз
+        if playerY > 0 && !onAnyBlock && velocityY == 0 {
+            isGrounded = false
         }
         
         obstacles.removeAll { $0.x < -120 }
