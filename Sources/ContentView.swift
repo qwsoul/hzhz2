@@ -14,7 +14,7 @@ struct NeonDashApp: App {
 struct Spike: Identifiable {
     let id = UUID()
     var x: CGFloat
-    var count:
+    var count: Int
     var isBlock: Bool
 }
 
